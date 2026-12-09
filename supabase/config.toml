@@ -1,6 +1,8 @@
 project_id = "fingerprint-web"
 
-# Cron calls this with the secret key. JWT verification is off so the
-# function can check that key itself. See setup/expire-leave-excuses-schedule.sql.
+# Cron calls this with a secret key on the apikey header. Secret keys are
+# not JWTs, so the platform JWT check stays off and @supabase/server
+# authorizes the caller (auth: "secret:*").
+# See setup/expire-leave-excuses-schedule.sql.
 [functions.expire-leave-excuses]
 verify_jwt = false

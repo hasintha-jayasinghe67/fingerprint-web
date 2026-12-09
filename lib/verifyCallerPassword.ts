@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { supabaseUrl, supabaseAnonKey } from "@/lib/supabaseServer";
+import { supabaseUrl, supabasePublishableKey } from "@/lib/supabaseServer";
 
 /**
  * Confirms the signed-in caller's password without touching the request
@@ -9,10 +9,10 @@ export async function verifyCallerPassword(
   email: string,
   password: string
 ): Promise<boolean> {
-  if (!supabaseUrl || !supabaseAnonKey) return false;
+  if (!supabaseUrl || !supabasePublishableKey) return false;
   const trimmed = password.trim();
   if (!trimmed) return false;
-  const check = createClient(supabaseUrl, supabaseAnonKey, {
+  const check = createClient(supabaseUrl, supabasePublishableKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
   const { error } = await check.auth.signInWithPassword({

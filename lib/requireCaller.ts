@@ -8,10 +8,10 @@ export async function requireCaller(): Promise<
   { error: NextResponse } | { actor: CallerRow }
 > {
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const authId =
+    typeof claimsData?.claims?.sub === "string" ? claimsData.claims.sub : null;
+  if (!authId) {
     return {
       error: NextResponse.json({ error: "Not authenticated" }, { status: 401 }),
     };
@@ -20,14 +20,14 @@ export async function requireCaller(): Promise<
   let { data } = await supabase
     .from("users")
     .select("id, username, role, email, disabled")
-    .eq("auth_id", user.id)
+    .eq("auth_id", authId)
     .maybeSingle();
 
   if (!data) {
     const fallback = await supabase
       .from("users")
       .select("id, username, role, email")
-      .eq("auth_id", user.id)
+      .eq("auth_id", authId)
       .maybeSingle();
     data = fallback.data
       ? { ...fallback.data, disabled: false }

@@ -109,11 +109,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     (async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (active && session?.user) {
-        await resolveUser(session.user.id);
+      const { data } = await supabase.auth.getClaims();
+      const authId =
+        typeof data?.claims?.sub === "string" ? data.claims.sub : null;
+      if (active && authId) {
+        await resolveUser(authId);
       }
       if (active) setHydrated(true);
     })();
@@ -121,14 +121,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Re-check the users row so a just-disabled account is signed out even
     // if they sit on one page (proxy also checks on every navigation).
     const poll = window.setInterval(async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.user) return;
+      const { data: claimsData } = await supabase.auth.getClaims();
+      const authId =
+        typeof claimsData?.claims?.sub === "string"
+          ? claimsData.claims.sub
+          : null;
+      if (!authId) return;
       const { data } = await supabase
         .from("users")
         .select("disabled")
-        .eq("auth_id", session.user.id)
+        .eq("auth_id", authId)
         .maybeSingle();
       if (data?.disabled) {
         await supabase.auth.signOut();

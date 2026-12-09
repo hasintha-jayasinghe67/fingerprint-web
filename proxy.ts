@@ -5,6 +5,10 @@ import { NextResponse, type NextRequest } from "next/server";
  * Page auth gate + session refresh for Next.js 16 (proxy.ts, not middleware.ts).
  * Authentication only — role checks belong in pages / API routes / RLS.
  * /api/** is intentionally excluded; each API route must authenticate itself.
+ *
+ * Uses getClaims() (not getSession/getUser) so the access token is verified
+ * against JWKS / Auth before we trust the user id. That also refreshes the
+ * session cookie when the access token is near expiry.
  */
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -30,11 +34,10 @@ export async function proxy(request: NextRequest) {
     }
   );
 
-  // Do not intercalate other code between createServerClient and getUser —
-  // getUser refreshes the session when needed.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Do not intercalate other code between createServerClient and getClaims —
+  // getClaims refreshes the session when needed.
+  const { data } = await supabase.auth.getClaims();
+  const userId = typeof data?.claims?.sub === "string" ? data.claims.sub : null;
   const { pathname } = request.nextUrl;
 
   function redirectToLogin() {
@@ -48,11 +51,11 @@ export async function proxy(request: NextRequest) {
     return redirect;
   }
 
-  if (user) {
+  if (userId) {
     const { data: row, error } = await supabase
       .from("users")
       .select("disabled")
-      .eq("auth_id", user.id)
+      .eq("auth_id", userId)
       .maybeSingle();
     if (!error && row?.disabled) {
       await supabase.auth.signOut();
@@ -60,11 +63,11 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (!user && pathname !== "/login") {
+  if (!userId && pathname !== "/login") {
     return redirectToLogin();
   }
 
-  if (user && pathname === "/login") {
+  if (userId && pathname === "/login") {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     url.search = "";

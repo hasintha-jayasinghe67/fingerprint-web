@@ -2,7 +2,7 @@
 -- Run once in the Supabase SQL editor. Fresh installs also get this from
 -- setup/auth-schema.sql.
 --
--- Rows are written by the Next.js server (service role) on every database
+-- Rows are written by the Next.js server (secret key) on every database
 -- write that goes through the web app, and on every sign-in attempt
 -- (category = 'auth'). Superusers can SELECT; nobody else can read or
 -- write this table from the client.

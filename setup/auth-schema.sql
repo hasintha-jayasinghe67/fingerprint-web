@@ -3,8 +3,13 @@
 -- Run in the Supabase SQL editor against a fresh project (or once on an
 -- existing project that does not yet have public.users).
 --
--- After this: npm run create-superuser -- <username> <password>
+-- Idempotent. Seeds a bootstrap superuser:
+--   username: admin
+--   password: password
+--   email:    admin@hpa.local  (must match lib/emailMap.ts)
 -- ==========================================================================
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- 1. users — app accounts, linked to Supabase Auth
 CREATE TABLE IF NOT EXISTS users (
@@ -125,8 +130,116 @@ CREATE POLICY "audit_logs_select_superuser" ON audit_logs FOR SELECT
 REVOKE ALL ON TABLE public.audit_logs FROM anon;
 GRANT SELECT ON TABLE public.audit_logs TO authenticated;
 
--- Optional dashboard bootstrap (instead of the CLI):
---   1. Authentication → Users → Add user (email = you@hpa.local, confirm)
---   2. Copy the new user's UUID, then:
--- INSERT INTO users (username, auth_id, email, role)
--- VALUES ('you', '<auth-uuid>', 'you@hpa.local', 'superuser');
+-- 6. Bootstrap superuser (admin / password)
+-- Creates auth.users + auth.identities, then links public.users.
+-- Safe to re-run: updates the password and role if the account already exists.
+DO $$
+DECLARE
+  v_user_id UUID;
+  v_email TEXT := 'admin@hpa.local';
+  v_username TEXT := 'admin';
+  v_password TEXT := 'password';
+  v_encrypted_pw TEXT := crypt(v_password, gen_salt('bf'));
+BEGIN
+  SELECT id INTO v_user_id
+  FROM auth.users
+  WHERE lower(email) = lower(v_email)
+  LIMIT 1;
+
+  IF v_user_id IS NULL THEN
+    v_user_id := gen_random_uuid();
+
+    INSERT INTO auth.users (
+      instance_id,
+      id,
+      aud,
+      role,
+      email,
+      encrypted_password,
+      email_confirmed_at,
+      raw_app_meta_data,
+      raw_user_meta_data,
+      created_at,
+      updated_at,
+      confirmation_token,
+      email_change,
+      email_change_token_new,
+      recovery_token
+    ) VALUES (
+      '00000000-0000-0000-0000-000000000000',
+      v_user_id,
+      'authenticated',
+      'authenticated',
+      v_email,
+      v_encrypted_pw,
+      NOW(),
+      '{"provider":"email","providers":["email"]}'::jsonb,
+      '{}'::jsonb,
+      NOW(),
+      NOW(),
+      '',
+      '',
+      '',
+      ''
+    );
+
+    INSERT INTO auth.identities (
+      id,
+      user_id,
+      identity_data,
+      provider,
+      provider_id,
+      last_sign_in_at,
+      created_at,
+      updated_at
+    ) VALUES (
+      gen_random_uuid(),
+      v_user_id,
+      jsonb_build_object('sub', v_user_id::text, 'email', v_email),
+      'email',
+      v_user_id::text,
+      NOW(),
+      NOW(),
+      NOW()
+    );
+  ELSE
+    UPDATE auth.users
+    SET encrypted_password = v_encrypted_pw,
+        email_confirmed_at = COALESCE(email_confirmed_at, NOW()),
+        updated_at = NOW()
+    WHERE id = v_user_id;
+
+    IF NOT EXISTS (
+      SELECT 1 FROM auth.identities
+      WHERE user_id = v_user_id AND provider = 'email'
+    ) THEN
+      INSERT INTO auth.identities (
+        id,
+        user_id,
+        identity_data,
+        provider,
+        provider_id,
+        last_sign_in_at,
+        created_at,
+        updated_at
+      ) VALUES (
+        gen_random_uuid(),
+        v_user_id,
+        jsonb_build_object('sub', v_user_id::text, 'email', v_email),
+        'email',
+        v_user_id::text,
+        NOW(),
+        NOW(),
+        NOW()
+      );
+    END IF;
+  END IF;
+
+  INSERT INTO public.users (username, auth_id, email, role, disabled)
+  VALUES (v_username, v_user_id, v_email, 'superuser', false)
+  ON CONFLICT (username) DO UPDATE
+    SET auth_id = EXCLUDED.auth_id,
+        email = EXCLUDED.email,
+        role = 'superuser',
+        disabled = false;
+END $$;

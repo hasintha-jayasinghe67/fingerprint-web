@@ -7,8 +7,8 @@
  *   node scripts/create-superuser.mjs <username> <password> [role]
  *   npm run create-superuser -- <username> <password> [role]
  *
- * Reads SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY from the environment,
- * falling back to .env.local. The service-role key must NEVER be exposed
+ * Reads SUPABASE_URL / SUPABASE_SECRET_KEY from the environment,
+ * falling back to .env.local. The secret key must NEVER be exposed
  * client-side — this script runs on your machine only.
  */
 import { readFileSync, existsSync } from "node:fs";
@@ -43,11 +43,11 @@ if (!["superuser", "admin", "view-only"].includes(role)) {
 }
 
 const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const secretKey = process.env.SUPABASE_SECRET_KEY;
 
-if (!url || !serviceRoleKey) {
+if (!url || !secretKey) {
   console.error(
-    "Missing SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_URL). Add the service-role " +
+    "Missing SUPABASE_SECRET_KEY (or SUPABASE_URL). Add the secret " +
       "key to .env.local — it must never be exposed client-side."
   );
   process.exit(1);
@@ -56,7 +56,7 @@ if (!url || !serviceRoleKey) {
 // Mirror lib/emailMap.ts so the auth email matches the app's mapping.
 const email = `${username.toLowerCase().replace(/\s+/g, "-")}@${AUTH_EMAIL_DOMAIN}`;
 
-const supabase = createClient(url, serviceRoleKey, {
+const supabase = createClient(url, secretKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 

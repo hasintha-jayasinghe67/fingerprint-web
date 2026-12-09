@@ -28,8 +28,9 @@
 --     end if;
 --   end $$;
 --
--- The secret key is the service_role key. The function rejects any
--- other caller.
+-- The vault value must be a secret key (sb_secret_…), not the legacy
+-- service_role JWT. Send it only on the apikey header. The function
+-- accepts any secret key on the project and rejects every other caller.
 
 create extension if not exists pg_cron;
 create extension if not exists pg_net with schema extensions;

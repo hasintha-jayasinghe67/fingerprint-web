@@ -19,17 +19,17 @@ function friendlyAuthError(message: string): string {
 
 export async function POST(request: Request) {
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user: caller },
-  } = await supabase.auth.getUser();
-  if (!caller) {
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const callerId =
+    typeof claimsData?.claims?.sub === "string" ? claimsData.claims.sub : null;
+  if (!callerId) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
   const { data: callerRow } = await supabase
     .from("users")
     .select("id, role, username")
-    .eq("auth_id", caller.id)
+    .eq("auth_id", callerId)
     .maybeSingle();
   if (callerRow?.role !== "superuser") {
     return NextResponse.json(

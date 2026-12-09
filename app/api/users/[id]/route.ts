@@ -18,10 +18,10 @@ type RouteContext = { params: Promise<{ id: string }> };
  */
 async function getSuperuserContext() {
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user: caller },
-  } = await supabase.auth.getUser();
-  if (!caller) {
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const callerAuthId =
+    typeof claimsData?.claims?.sub === "string" ? claimsData.claims.sub : null;
+  if (!callerAuthId) {
     return {
       error: NextResponse.json({ error: "Not authenticated" }, { status: 401 }),
     };
@@ -30,7 +30,7 @@ async function getSuperuserContext() {
   const { data: callerRow } = await supabase
     .from("users")
     .select("id, role, email, username")
-    .eq("auth_id", caller.id)
+    .eq("auth_id", callerAuthId)
     .maybeSingle();
   if (callerRow?.role !== "superuser") {
     return {

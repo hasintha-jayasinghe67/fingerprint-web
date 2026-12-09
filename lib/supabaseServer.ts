@@ -3,11 +3,12 @@ import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 
 export const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-export const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+export const supabasePublishableKey =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 /** Server-only secret — never prefix with NEXT_PUBLIC_ and never import client-side. */
-export const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+export const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY;
 
-if (!supabaseUrl || !supabaseAnonKey) {
+if (!supabaseUrl || !supabasePublishableKey) {
   throw new Error(
     "Missing Supabase env vars: NEXT_PUBLIC_SUPABASE_URL and " +
       "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY must be set.\n" +
@@ -22,7 +23,7 @@ if (!supabaseUrl || !supabaseAnonKey) {
  */
 export async function createSupabaseServerClient() {
   const cookieStore = await cookies();
-  return createServerClient(supabaseUrl!, supabaseAnonKey!, {
+  return createServerClient(supabaseUrl!, supabasePublishableKey!, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -42,18 +43,18 @@ export async function createSupabaseServerClient() {
 }
 
 /**
- * Service-role client used ONLY by server-side admin routes. It bypasses RLS,
+ * Secret-key client used ONLY by server-side admin routes. It bypasses RLS,
  * so callers must be verified as superusers before any operation is performed.
- * Throws if SUPABASE_SERVICE_ROLE_KEY is not configured.
+ * Throws if SUPABASE_SECRET_KEY is not configured.
  */
 export function createSupabaseAdminClient() {
-  if (!supabaseUrl || !supabaseServiceRoleKey) {
+  if (!supabaseUrl || !supabaseSecretKey) {
     throw new Error(
-      "Missing SUPABASE_SERVICE_ROLE_KEY env var (server-side only). " +
+      "Missing SUPABASE_SECRET_KEY env var (server-side only). " +
         "Add it to .env.local — never expose it to the browser."
     );
   }
-  return createClient(supabaseUrl, supabaseServiceRoleKey, {
+  return createClient(supabaseUrl, supabaseSecretKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
