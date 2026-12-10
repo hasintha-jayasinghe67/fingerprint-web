@@ -33,6 +33,7 @@ export default function AddPrefectPage() {
   const [name, setName] = useState("");
   const [prefectClass, setPrefectClass] = useState("");
   const [code, setCode] = useState("");
+  const [pin, setPin] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -129,6 +130,7 @@ export default function AddPrefectPage() {
           name,
           class: prefectClass,
           code: code || undefined,
+          pin: pin.trim() || undefined,
         }),
       });
 
@@ -145,6 +147,7 @@ export default function AddPrefectPage() {
       setName("");
       setPrefectClass("");
       setCode("");
+      setPin("");
       fetchPrefects();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
@@ -368,6 +371,32 @@ export default function AddPrefectPage() {
                   />
                 </div>
 
+                <div>
+                  <label
+                    htmlFor="pin"
+                    className="block text-sm font-medium text-slate-700 mb-1.5"
+                  >
+                    PIN{" "}
+                    <span className="text-slate-600 font-normal">
+                      (optional)
+                    </span>
+                  </label>
+                  <input
+                    id="pin"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={9}
+                    value={pin}
+                    onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 9))}
+                    placeholder="User ID on the K40"
+                    className="w-full px-3.5 py-2.5 rounded-md border border-slate-300 bg-white text-slate-900 text-sm font-mono placeholder:text-slate-600 placeholder:font-sans transition-colors"
+                  />
+                  <p className="mt-1.5 text-xs text-slate-500">
+                    Leave blank to assign the next PIN. Enter the user ID already on the K40 to keep that fingerprint.
+                  </p>
+                </div>
+
                 <button
                   type="submit"
                   disabled={submitting || !name.trim() || !prefectClass.trim()}
@@ -391,7 +420,10 @@ export default function AddPrefectPage() {
                 How device registration works
               </h3>
               <ol className="text-sm text-brand-800 space-y-1.5 list-decimal list-inside">
-                <li>Create the prefect above — they get assigned a PIN.</li>
+                <li>
+                  Create the prefect above. Leave PIN blank to assign the next
+                  number, or enter the user ID already on the K40.
+                </li>
                 <li>
                   Click{" "}
                   <strong>&quot;Register Fingerprint on Device&quot;</strong> to

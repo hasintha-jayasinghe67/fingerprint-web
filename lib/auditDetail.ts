@@ -214,7 +214,8 @@ function describe(
   if (/^\/api\/prefects\/?$/.test(path) && verb === "POST") {
     const name = text(response?.name) || text(request?.name);
     const code = text(response?.code) || text(request?.code);
-    return `Added prefect ${quote(name)}${code ? ` (${code})` : ""}`;
+    const pin = text(response?.pin) || text(request?.pin);
+    return `Added prefect ${quote(name)}${code ? ` (${code})` : ""}${pin ? `, PIN ${pin}` : ""}`;
   }
 
   if (/^\/api\/prefects\/[^/]+$/.test(path) && verb === "PUT") {
