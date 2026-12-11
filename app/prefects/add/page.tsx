@@ -34,6 +34,7 @@ export default function AddPrefectPage() {
   const [prefectClass, setPrefectClass] = useState("");
   const [code, setCode] = useState("");
   const [pin, setPin] = useState("");
+  const [enrolled, setEnrolled] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -131,6 +132,7 @@ export default function AddPrefectPage() {
           class: prefectClass,
           code: code || undefined,
           pin: pin.trim() || undefined,
+          enrolled,
         }),
       });
 
@@ -148,6 +150,7 @@ export default function AddPrefectPage() {
       setPrefectClass("");
       setCode("");
       setPin("");
+      setEnrolled(false);
       fetchPrefects();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
@@ -251,6 +254,9 @@ export default function AddPrefectPage() {
                     <span className="font-mono bg-white px-2 py-0.5 rounded">
                       {created.pin}
                     </span>
+                  </p>
+                  <p>
+                    <strong>Enrolled:</strong> {created.registered ? "Yes" : "No"}
                   </p>
                 </div>
 
@@ -397,6 +403,45 @@ export default function AddPrefectPage() {
                   </p>
                 </div>
 
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <span
+                      id="enrolled-label"
+                      className="block text-sm font-medium text-slate-700"
+                    >
+                      Enrolled
+                    </span>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Default is No. Yes saves this prefect as enrolled.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={enrolled}
+                    aria-labelledby="enrolled-label"
+                    onClick={() => setEnrolled((value) => !value)}
+                    className={`relative inline-flex h-11 w-[5.5rem] shrink-0 items-center rounded-full border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${
+                      enrolled
+                        ? "bg-brand-700 border-brand-700"
+                        : "bg-slate-200 border-slate-300"
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none absolute text-[11px] font-semibold ${
+                        enrolled ? "left-3 text-white" : "right-3 text-slate-600"
+                      }`}
+                    >
+                      {enrolled ? "Yes" : "No"}
+                    </span>
+                    <span
+                      className={`pointer-events-none inline-block h-8 w-8 rounded-full bg-white shadow-sm transition-transform ${
+                        enrolled ? "translate-x-[3.25rem]" : "translate-x-1"
+                      }`}
+                    />
+                  </button>
+                </div>
+
                 <button
                   type="submit"
                   disabled={submitting || !name.trim() || !prefectClass.trim()}
@@ -422,7 +467,8 @@ export default function AddPrefectPage() {
               <ol className="text-sm text-brand-800 space-y-1.5 list-decimal list-inside">
                 <li>
                   Create the prefect above. Leave PIN blank to assign the next
-                  number, or enter the user ID already on the K40.
+                  number, or enter the user ID already on the K40. Set Enrolled
+                  to Yes to save them as enrolled straight away.
                 </li>
                 <li>
                   Click{" "}
@@ -438,8 +484,8 @@ export default function AddPrefectPage() {
                   enrollment.
                 </li>
                 <li>
-                  The prefect is only marked{" "}
-                  <strong>enrolled</strong> after the device confirms the
+                  If Enrolled was left on No, the prefect is marked{" "}
+                  <strong>enrolled</strong> only after the device confirms the
                   fingerprint was actually stored.
                 </li>
               </ol>
