@@ -170,6 +170,11 @@ export default function AttendancePage() {
     ok: boolean;
     msg: string;
   } | null>(null);
+  const [exportingUsers, setExportingUsers] = useState(false);
+  const [exportFeedback, setExportFeedback] = useState<{
+    ok: boolean;
+    msg: string;
+  } | null>(null);
   const [showLatecomers, setShowLatecomers] = useState(false);
   const [query, setQuery] = useState("");
   const [excusingPin, setExcusingPin] = useState<string | null>(null);
@@ -272,6 +277,40 @@ export default function AttendancePage() {
       setQueueFeedback({ ok: false, msg: "Network error" });
     } finally {
       setClearingQueue(false);
+    }
+  }
+
+  async function handleExportDeviceUsers() {
+    setExportingUsers(true);
+    setExportFeedback(null);
+    try {
+      const res = await fetch(apiUrl("/api/devices/export-users"), {
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Failed to download device users");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `zkteco-k40-pro-users-${todayISO}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setExportFeedback({
+        ok: true,
+        msg: "Device users downloaded as a CSV file.",
+      });
+    } catch (err) {
+      setExportFeedback({
+        ok: false,
+        msg: err instanceof Error ? err.message : "Network error",
+      });
+    } finally {
+      setExportingUsers(false);
     }
   }
 
@@ -715,16 +754,28 @@ export default function AttendancePage() {
               <h3 className="font-semibold text-slate-800">
                 Connected devices ({devices.length})
               </h3>
-              {canWrite && (
-                <button
-                  type="button"
-                  onClick={handleClearCommandQueue}
-                  disabled={clearingQueue}
-                  className="min-h-11 inline-flex items-center px-3 py-2 rounded-md text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors"
-                >
-                  {clearingQueue ? "Clearing…" : "Clear command queue"}
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {canWrite && (
+                  <button
+                    type="button"
+                    onClick={handleExportDeviceUsers}
+                    disabled={exportingUsers || devices.length === 0}
+                    className="min-h-11 inline-flex items-center px-3 py-2 rounded-md text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors"
+                  >
+                    {exportingUsers ? "Requesting from device…" : "Download users (CSV)"}
+                  </button>
+                )}
+                {canWrite && (
+                  <button
+                    type="button"
+                    onClick={handleClearCommandQueue}
+                    disabled={clearingQueue}
+                    className="min-h-11 inline-flex items-center px-3 py-2 rounded-md text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors"
+                  >
+                    {clearingQueue ? "Clearing…" : "Clear command queue"}
+                  </button>
+                )}
+              </div>
             </div>
             {queueFeedback && (
               <div
@@ -736,6 +787,18 @@ export default function AttendancePage() {
                 }`}
               >
                 {queueFeedback.msg}
+              </div>
+            )}
+            {exportFeedback && (
+              <div
+                role={exportFeedback.ok ? "status" : "alert"}
+                className={`px-6 py-3 text-sm border-b ${
+                  exportFeedback.ok
+                    ? "bg-emerald-50 border-emerald-100 text-emerald-800"
+                    : "bg-red-50 border-red-100 text-red-700"
+                }`}
+              >
+                {exportFeedback.msg}
               </div>
             )}
             <div className="p-6">
